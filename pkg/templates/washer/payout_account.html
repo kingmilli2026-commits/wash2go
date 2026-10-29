@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Payout account | Wash2Go{% endblock %}
+{% block description %}Manage the bank account for Wash2Go washer payouts.{% endblock %}
+
+{% block body %}
+  <div class="customer-shell">
+    <aside class="customer-sidebar" aria-label="Washer navigation">
+      <a class="brand customer-brand" href="{{ url_for('main.home') }}">
+        <span class="brand-mark" aria-hidden="true"><svg class="ui-icon"><use href="#icon-car"/></svg></span>
+        <span>Wash<span class="brand-accent">2</span>Go</span>
+      </a>
+      <p class="customer-sidebar-label">WASHER SPACE</p>
+      <nav class="customer-nav">
+        <a class="customer-nav-link" href="{{ url_for('washer.dashboard') }}">Overview</a>
+        <a class="customer-nav-link customer-nav-active" href="{{ url_for('washer.payout_account') }}" aria-current="page">Payout account</a>
+      </nav>
+      <div class="customer-sidebar-bottom">
+        <div class="customer-user">
+          <span class="customer-user-avatar">{{ session.get("user_name", "W")[:1]|upper }}</span>
+          <span class="customer-user-copy"><strong>{{ session.get("user_name", "Washer") }}</strong><small>Washer account</small></span>
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="logout-button" type="submit">Log out</button>
+          </form>
+        </div>
+      </div>
+    </aside>
+
+    <main class="customer-main">
+      <header class="customer-topbar">
+        <span class="customer-breadcrumb"><a href="{{ url_for('washer.dashboard') }}">Washer space</a><span aria-hidden="true">/</span> Payout account</span>
+        <span class="customer-account-pill"><span class="customer-online-dot"></span> Washer account</span>
+      </header>
+      <div class="customer-content">
+        <section class="vehicle-page-heading">
+          <div>
+            <p class="eyebrow">SECURE PAYOUT SETUP</p>
+            <h1>Your bank <span class="heading-accent">account</span></h1>
+            <p>Wash2Go verifies your Nigerian bank details with Paystack. Your full account number is sent securely to Paystack and is not saved by Wash2Go.</p>
+          </div>
+        </section>
+
+        {% if profile.paystack_recipient_code %}
+          <section class="booking-notice">
+            <span aria-hidden="true">✓</span>
+            <div>
+              <strong>Verified payout account</strong>
+              <p>{{ profile.payout_account_name }} · {{ profile.payout_bank_name }} ·•••• {{ profile.payout_account_last4 }}</p>
+            </div>
+          </section>
+        {% endif %}
+
+        <section class="booking-form-panel">
+          <div class="customer-panel-heading">
+            <div><p class="eyebrow">BANK DETAILS</p><h2>{% if profile.paystack_recipient_code %}Update payout{% else %}Add payout{% endif %} account</h2></div>
+          </div>
+          {% if banks %}
+            <form method="post" action="{{ url_for('washer.payout_account') }}" class="booking-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="booking-form-grid">
+                <div class="vehicle-field">
+                  <label for="payout_bank">Bank</label>
+                  <select class="booking-control" id="payout_bank" name="bank_code" required>
+                    <option value="">Choose your bank</option>
+                    {% for bank in banks %}
+                      <option value="{{ bank.code }}">{{ bank.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="vehicle-field">
+                  <label for="payout_account_number">10-digit account number</label>
+                  <input class="booking-control" id="payout_account_number" name="account_number" type="text" inputmode="numeric" pattern="[0-9]{10}" minlength="10" maxlength="10" autocomplete="off" required>
+                </div>
+              </div>
+              <p class="vehicle-form-hint"><span aria-hidden="true">ⓘ</span> Paystack resolves the account name and creates a transfer recipient. Wash2Go stores only the Paystack recipient code and masked account details.</p>
+              <button class="button vehicle-submit" type="submit">Verify and save payout account</button>
+            </form>
+          {% else %}
+            <p class="vehicle-form-hint">The Paystack bank list could not be loaded. Refresh this page later to try again.</p>
+          {% endif %}
+        </section>
+        <footer class="customer-footer">
+          <a href="{{ url_for('washer.dashboard') }}">← Back to washer overview</a>
+          <span>Thoughtful car care, made simple.</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+{% endblock %}

@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Payments and payouts | Wash2Go{% endblock %}
+{% block description %}Review Wash2Go payment settlements, refunds and washer payouts.{% endblock %}
+
+{% block body %}
+  <div class="admin-shell">
+    <aside class="admin-sidebar" aria-label="Admin navigation">
+      <a class="brand admin-brand" href="{{ url_for('main.home') }}">
+        <span class="brand-mark" aria-hidden="true"><svg class="ui-icon"><use href="#icon-car"/></svg></span>
+        <span>Wash<span class="brand-accent">2</span>Go</span>
+      </a>
+      <div class="sidebar-section-label">WORKSPACE</div>
+      <nav class="admin-nav">
+        <a class="admin-nav-link" href="{{ url_for('admin.dashboard') }}">Overview</a>
+        <a class="admin-nav-link admin-nav-active" href="{{ url_for('admin.finance_dashboard') }}" aria-current="page">Payments &amp; payouts</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-user">
+          <span class="user-avatar">{{ session.get("user_name", "A")[:1]|upper }}</span>
+          <span class="sidebar-user-copy"><strong>{{ session.get("user_name", "Administrator") }}</strong><small>Administrator</small></span>
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="logout-button" type="submit">Log out</button>
+          </form>
+        </div>
+      </div>
+    </aside>
+    <main class="admin-main">
+      <header class="admin-topbar">
+        <span class="breadcrumb"><a href="{{ url_for('admin.dashboard') }}">Workspace</a> <span aria-hidden="true">/</span> Payments &amp; payouts</span>
+      </header>
+      <div class="admin-content">
+        <section class="admin-welcome">
+          <div class="welcome-copy">
+            <p class="eyebrow">FINANCIAL OPERATIONS</p>
+            <h1>Payments &amp; <span class="heading-accent">payouts</span></h1>
+            <p>Review Paystack settlements, refunds, commissions and washer transfers.</p>
+          </div>
+        </section>
+
+        <section class="admin-panel">
+          <div class="panel-heading"><h2>Washer <span class="heading-accent">payouts</span></h2><span class="panel-pill">{{ payouts|length }} recent</span></div>
+          {% if payouts %}
+            <div class="booking-table-wrap">
+              <table class="booking-table">
+                <thead><tr><th>BOOKING</th><th>WASHER</th><th>AMOUNT</th><th>STATUS</th><th>DETAILS / ACTION</th></tr></thead>
+                <tbody>
+                  {% for payout in payouts %}
+                    <tr>
+                      <td>#{{ payout.booking_id }}</td>
+                      <td>{% if payout.booking.washer %}{{ payout.booking.washer.user.full_name }}{% else %}Washer unavailable{% endif %}</td>
+                      <td>
+                        ₦{{ "{:,.2f}".format(payout.amount) }} transfer
+                        <br><small>₦{{ "{:,.2f}".format(payout.gross_earnings) }} earnings · ₦{{ "{:,.2f}".format(payout.recovery_offset) }} recovery applied</small>
+                      </td>
+                      <td>{{ payout.status|title }}</td>
+                      <td>
+                        {{ payout.last_error or "—" }}
+                        {% if payout.status in ["queued", "blocked"] %}
+                          <form method="post" action="{{ url_for('admin.retry_payout', payout_id=payout.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="button button-small" type="submit">Retry safely</button>
+                          </form>
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}<p>No payout records yet.</p>{% endif %}
+        </section>
+
+        {% if recovery_profiles %}
+          <section class="admin-panel">
+            <div class="panel-heading"><h2>Outstanding washer <span class="heading-accent">refund recovery</span></h2></div>
+            <div class="booking-table-wrap">
+              <table class="booking-table">
+                <thead><tr><th>WASHER</th><th>AMOUNT TO RECOVER</th></tr></thead>
+                <tbody>
+                  {% for profile in recovery_profiles %}
+                    <tr>
+                      <td>{{ profile.user.full_name }}</td>
+                      <td>₦{{ "{:,.2f}".format(profile.payout_recovery_balance) }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        {% endif %}
+
+        <section class="admin-panel">
+          <div class="panel-heading"><h2>Refund <span class="heading-accent">activity</span></h2><span class="panel-pill">{{ refunds|length }} recent</span></div>
+          {% if refunds %}
+            <div class="booking-table-wrap">
+              <table class="booking-table">
+                <thead><tr><th>BOOKING / CUSTOMER</th><th>AMOUNT</th><th>REASON</th><th>STATUS / ACTION</th></tr></thead>
+                <tbody>
+                  {% for refund in refunds %}
+                    <tr>
+                      <td>#{{ refund.booking_id }} · {{ refund.booking.customer.full_name }}</td>
+                      <td>₦{{ "{:,.2f}".format(refund.amount) }}</td>
+                      <td>{{ refund.reason }}</td>
+                      <td>
+                        {{ refund.status|title }}{% if refund.last_error %}<br><small>{{ refund.last_error }}</small>{% endif %}
+                        {% if refund.status == "queued" %}
+                          <form method="post" action="{{ url_for('admin.retry_refund', refund_id=refund.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="button button-small" type="submit">Retry refund</button>
+                          </form>
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}<p>No refund records yet.</p>{% endif %}
+        </section>
+
+        <section class="admin-panel">
+          <div class="panel-heading"><h2>Verified booking <span class="heading-accent">settlements</span></h2></div>
+          {% if settlements %}
+            <div class="booking-table-wrap">
+              <table class="booking-table">
+                <thead><tr><th>BOOKING</th><th>GROSS</th><th>COMMISSION</th><th>WASHER EARNINGS</th><th>REFUND</th><th>ADMIN REFUND</th></tr></thead>
+                <tbody>
+                  {% for settlement in settlements %}
+                    <tr>
+                      <td>#{{ settlement.booking_id }} · {{ settlement.booking.customer.full_name }}</td>
+                      <td>₦{{ "{:,.2f}".format(settlement.gross_amount) }}</td>
+                      <td>₦{{ "{:,.2f}".format(settlement.commission_amount - settlement.commission_reversed_amount) }} ({{ settlement.commission_percent }}%)</td>
+                      <td>₦{{ "{:,.2f}".format(settlement.washer_earnings - settlement.washer_earnings_reversed_amount) }}</td>
+                      <td>₦{{ "{:,.2f}".format(settlement.refunded_amount) }}</td>
+                      <td>
+                        {% if settlement.booking.status in ["in_progress", "completed"] and settlement.refunded_amount < settlement.gross_amount %}
+                          <form method="post" action="{{ url_for('admin.admin_refund_booking', booking_id=settlement.booking_id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <label>Amount (NGN)<input class="booking-control" name="amount" type="number" min="0.01" max="{{ settlement.gross_amount - settlement.refunded_amount }}" step="0.01" required></label>
+                            <label>Reason<input class="booking-control" name="reason" maxlength="255" required></label>
+                            <button class="button button-small" type="submit">Issue reviewed refund</button>
+                          </form>
+                        {% elif settlement.refunded_amount >= settlement.gross_amount %}Fully refunded
+                        {% else %}Available after wash starts{% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}<p>No verified payment settlements yet.</p>{% endif %}
+        </section>
+        <footer class="customer-footer"><a href="{{ url_for('admin.dashboard') }}">← Back to admin overview</a><span>Financial records are maintained by Wash2Go.</span></footer>
+      </div>
+    </main>
+  </div>
+{% endblock %}

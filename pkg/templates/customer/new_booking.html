@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Request a wash | Wash2Go{% endblock %}
+{% block description %}Choose a wash package and request a convenient time.{% endblock %}
+
+{% block body %}
+  <div class="customer-shell">
+    <aside class="customer-sidebar" aria-label="Customer navigation">
+      <a class="brand customer-brand" href="{{ url_for('main.home') }}">
+        <span class="brand-mark" aria-hidden="true"><svg class="ui-icon"><use href="#icon-car"/></svg></span>
+        <span>Wash<span class="brand-accent">2</span>Go</span>
+      </a>
+      <p class="customer-sidebar-label">YOUR SPACE</p>
+      <nav class="customer-nav">
+        <a class="customer-nav-link" href="{{ url_for('customer.dashboard') }}"><svg class="ui-icon" aria-hidden="true"><use href="#icon-home"/></svg> Overview</a>
+        <a class="customer-nav-link" href="{{ url_for('customer.bookings') }}"><svg class="ui-icon" aria-hidden="true"><use href="#icon-calendar"/></svg> My bookings</a>
+        <a class="customer-nav-link" href="{{ url_for('customer.vehicles') }}"><svg class="ui-icon" aria-hidden="true"><use href="#icon-car"/></svg> My vehicles</a>
+      </nav>
+      <div class="customer-sidebar-bottom">
+        <a class="customer-nav-link" href="{{ url_for('main.home') }}"><svg class="ui-icon" aria-hidden="true"><use href="#icon-external"/></svg> Public website</a>
+        <div class="customer-user">
+          <span class="customer-user-avatar">{{ session.get("user_name", "C")[:1]|upper }}</span>
+          <span class="customer-user-copy"><strong>{{ session.get("user_name", "Customer") }}</strong><small>Customer account</small></span>
+          <form method="post" action="{{ url_for('auth.logout') }}" data-confirm data-confirm-title="Log out of Wash2Go?" data-confirm-text="You can log in again whenever you’re ready." data-confirm-button="Log out">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="logout-button" type="submit">Log out</button>
+          </form>
+        </div>
+      </div>
+    </aside>
+
+    <main class="customer-main">
+      <header class="customer-topbar">
+        <span class="customer-breadcrumb"><a href="{{ url_for('customer.dashboard') }}">Your space</a><span aria-hidden="true">/</span> Request a wash</span>
+        <span class="customer-account-pill"><span class="customer-online-dot"></span> Customer account</span>
+      </header>
+
+      <div class="customer-content">
+        <section class="vehicle-page-heading">
+          <div>
+            <p class="eyebrow">A FRESH START</p>
+            <h1>Request a <span class="heading-accent">wash</span></h1>
+            <p>Choose your car, wash package and preferred time. Pay securely to make your request available to matching washers.</p>
+          </div>
+          <span class="booking-heading-icon" aria-hidden="true"><svg class="ui-icon"><use href="#icon-calendar"/></svg></span>
+        </section>
+
+        {% if not vehicles %}
+          <section class="booking-notice">
+            <span aria-hidden="true">▱</span>
+            <div><strong>Add a vehicle first</strong><p>Your request needs a car from your garage.</p></div>
+            <a class="button button-small" href="{{ url_for('customer.vehicles') }}">Manage vehicles</a>
+          </section>
+        {% elif not services %}
+          <section class="booking-notice">
+            <span aria-hidden="true">✧</span>
+            <div><strong>No wash packages are available right now</strong><p>Please check back a little later.</p></div>
+          </section>
+        {% else %}
+          <section class="booking-form-panel">
+            <div class="customer-panel-heading">
+              <div><p class="eyebrow">BOOKING DETAILS</p><h2>Make it <span class="heading-accent">yours</span></h2></div>
+              <span class="vehicle-form-sparkle" aria-hidden="true">✧</span>
+            </div>
+            <form method="post" action="{{ url_for('customer.new_booking') }}" class="booking-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="booking-form-grid">
+                <div class="vehicle-field">
+                  <label for="booking_vehicle">Your vehicle</label>
+                  <select class="booking-control" id="booking_vehicle" name="vehicle_id" required>
+                    <option value="">Choose a vehicle</option>
+                    {% for vehicle in vehicles %}
+                      <option value="{{ vehicle.id }}" {% if form_data.vehicle_id == vehicle.id|string %}selected{% endif %}>{{ vehicle.make }} {{ vehicle.model }} · {{ vehicle.plate_number }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="vehicle-field">
+                  <label for="booking_service">Wash package</label>
+                  <select class="booking-control" id="booking_service" name="service_id" required>
+                    <option value="">Choose a wash package</option>
+                    {% for service in services %}
+                      <option value="{{ service.id }}" {% if form_data.service_id == service.id|string %}selected{% endif %}>{{ service.name }} · ₦{{ "{:,.0f}".format(service.price) }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="vehicle-field">
+                  <label for="booking_location">Service location</label>
+                  <select class="booking-control" id="booking_location" name="lga_id" required>
+                    <option value="">Choose your LGA</option>
+                    {% for lga, state in locations %}
+                      <option value="{{ lga.id }}" {% if form_data.lga_id == lga.id|string %}selected{% endif %}>{{ lga.name }}, {{ state.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="vehicle-field">
+                  <label for="booking_time">Preferred date and time</label>
+                  <input class="booking-control" id="booking_time" name="scheduled_at" type="datetime-local" min="{{ minimum_datetime }}" value="{{ form_data.scheduled_at }}" required>
+                </div>
+                <div class="vehicle-field booking-field-wide">
+                  <label for="booking_address">Wash address</label>
+                  <input class="booking-control" id="booking_address" name="address" type="text" maxlength="255" autocomplete="street-address" placeholder="Street, area and helpful directions" value="{{ form_data.address }}" required>
+                </div>
+                <div class="vehicle-field booking-field-wide">
+                  <label for="booking_notes">Notes <span>(optional)</span></label>
+                  <textarea class="booking-control booking-notes" id="booking_notes" name="notes" maxlength="500" placeholder="Anything the washer should know?">{{ form_data.notes }}</textarea>
+                </div>
+              </div>
+              <p class="vehicle-form-hint"><span aria-hidden="true">ⓘ</span> Pay the full price through Paystack. After verification, an approved washer in your LGA can claim the request. Cancellation after the washer records arrival may include a call-out fee.</p>
+              <button class="button vehicle-submit" type="submit">Continue to payment <span aria-hidden="true">→</span></button>
+            </form>
+          </section>
+        {% endif %}
+
+        <footer class="customer-footer">
+          <a href="{{ url_for('customer.bookings') }}">← View my bookings</a>
+          <span>Thoughtful car care, made simple.</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+{% endblock %}

@@ -1,0 +1,31 @@
+<header class="site-header">
+  <nav class="nav-shell" aria-label="Main navigation">
+    <a class="brand" href="{{ url_for('main.home') }}" aria-label="Wash2Go home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M5 19.5 7.2 13a3 3 0 0 1 2.8-2h12a3 3 0 0 1 2.8 2l2.2 6.5v5H5v-5Z" fill="currentColor"/>
+          <path d="m9 15 1.1-3.2a1.5 1.5 0 0 1 1.4-1h8.9a1.5 1.5 0 0 1 1.4 1l1.1 3.2H9Z" fill="#DCE8F8"/>
+          <circle cx="10" cy="22" r="2" fill="#172B52"/>
+          <circle cx="22" cy="22" r="2" fill="#172B52"/>
+          <path d="M5 17H2m28 0h-3M8 6l1.5 1.5M24 6l-1.5 1.5M16 3v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span>Wash<span class="brand-accent">2</span>Go</span>
+    </a>
+    <button class="nav-toggle" type="button" data-collapse-toggle="primary-navigation" aria-controls="primary-navigation" aria-expanded="false" aria-label="Toggle navigation">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <path stroke-linecap="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+    </button>
+    <div class="nav-links hidden" id="primary-navigation">
+      <a href="{{ url_for('main.home') }}" {% if request.endpoint == 'main.home' %}aria-current="page"{% endif %}>Home</a>
+      <a href="{{ url_for('main.services') }}" {% if page|default('') == 'services' %}aria-current="page"{% endif %}>Services</a>
+      <a href="{{ url_for('main.about') }}" {% if page|default('') == 'about' %}aria-current="page"{% endif %}>About</a>
+      <a href="{{ url_for('main.how_it_works') }}" {% if page|default('') == 'how-it-works' %}aria-current="page"{% endif %}>How it works</a>
+      <a href="{{ url_for('main.contact') }}" {% if page|default('') == 'contact' %}aria-current="page"{% endif %}>Contact</a>
+      <a class="nav-login" href="{{ url_for('auth.login') }}">Log in</a>
+      <a class="nav-signup" href="{{ url_for('auth.register') }}">Sign up</a>
+      <a class="button button-small" href="{{ url_for('auth.register') }}">Book now <span aria-hidden="true">→</span></a>
+    </div>
+  </nav>
+</header>

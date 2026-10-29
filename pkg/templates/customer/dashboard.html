@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Customer dashboard | Wash2Go{% endblock %}
+{% block description %}Your Wash2Go customer dashboard.{% endblock %}
+
+{% block body %}
+  <div class="customer-shell">
+    <aside class="customer-sidebar" aria-label="Customer navigation">
+      <a class="brand customer-brand" href="{{ url_for('main.home') }}">
+        <span class="brand-mark" aria-hidden="true"><svg class="ui-icon"><use href="#icon-car"/></svg></span>
+        <span>Wash<span class="brand-accent">2</span>Go</span>
+      </a>
+      <p class="customer-sidebar-label">YOUR SPACE</p>
+      <nav class="customer-nav">
+        <a class="customer-nav-link customer-nav-active" href="{{ url_for('customer.dashboard') }}" aria-current="page">
+          <svg class="ui-icon" aria-hidden="true"><use href="#icon-home"/></svg> Overview
+        </a>
+        <a class="customer-nav-link" href="{{ url_for('customer.bookings') }}">
+          <svg class="ui-icon" aria-hidden="true"><use href="#icon-calendar"/></svg> My bookings
+          <span class="customer-nav-count">{{ booking_count }}</span>
+        </a>
+        <a class="customer-nav-link" href="{{ url_for('customer.vehicles') }}">
+          <svg class="ui-icon" aria-hidden="true"><use href="#icon-car"/></svg> My vehicles
+          <span class="customer-nav-count">{{ vehicle_count }}</span>
+        </a>
+        <a class="customer-nav-link" href="{{ url_for('main.services') }}">
+          <svg class="ui-icon" aria-hidden="true"><use href="#icon-sparkles"/></svg> Explore washes
+        </a>
+      </nav>
+      <div class="customer-sidebar-bottom">
+        <a class="customer-nav-link" href="{{ url_for('main.home') }}">
+          <svg class="ui-icon" aria-hidden="true"><use href="#icon-external"/></svg> Public website
+        </a>
+        <div class="customer-user">
+          <span class="customer-user-avatar">{{ customer_name[:1]|upper }}</span>
+          <span class="customer-user-copy">
+            <strong>{{ customer_name }}</strong>
+            <small>Customer account</small>
+          </span>
+          <form method="post" action="{{ url_for('auth.logout') }}" data-confirm data-confirm-title="Log out of Wash2Go?" data-confirm-text="You can log in again whenever you’re ready." data-confirm-button="Log out">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="logout-button" type="submit">Log out</button>
+          </form>
+        </div>
+      </div>
+    </aside>
+
+    <main class="customer-main">
+      <header class="customer-topbar">
+        <span class="customer-breadcrumb">Your space <span aria-hidden="true">/</span> Overview</span>
+        <span class="customer-account-pill"><span class="customer-online-dot"></span> Customer account</span>
+      </header>
+
+      <div class="customer-content">
+        <section class="customer-welcome">
+          <div class="customer-welcome-copy">
+            <p class="eyebrow">OVERVIEW</p>
+            <h1>Hello, <span class="heading-accent dashboard-name">{{ customer_name }}</span></h1>
+            <p>Manage your vehicles and wash bookings.</p>
+            <a class="button customer-welcome-button" href="{{ url_for('customer.new_booking') }}">Request a wash <span aria-hidden="true">→</span></a>
+          </div>
+        </section>
+
+        <section class="customer-stats" aria-label="Your Wash2Go summary">
+          <article class="customer-stat-card">
+            <span class="customer-stat-copy"><small>Vehicles</small><strong>{{ vehicle_count }}</strong></span>
+          </article>
+          <article class="customer-stat-card">
+            <span class="customer-stat-copy"><small>Bookings</small><strong>{{ booking_count }}</strong></span>
+          </article>
+        </section>
+
+        {% if recent_bookings %}
+          <section class="booking-list customer-recent-bookings" aria-label="Recent bookings">
+            {% for booking in recent_bookings %}
+              <article class="booking-card booking-card-compact">
+                <div class="booking-card-top">
+                  <span class="booking-service-icon" aria-hidden="true"><svg class="ui-icon"><use href="#icon-car"/></svg></span>
+                  <div class="booking-card-title">
+                    <h2>{{ booking.service.name }}</h2>
+                    <p>{{ booking.vehicle.make }} {{ booking.vehicle.model }} · {{ booking.vehicle.plate_number }}</p>
+                  </div>
+                  <span class="booking-status booking-status-{{ booking.status }}">{{ booking.status|replace("_", " ")|title }}</span>
+                </div>
+                <div class="booking-card-details">
+                  <span><small>WHEN</small>{{ booking.scheduled_at.strftime("%a, %b %d at %I:%M %p") }}</span>
+                  <span><small>WHERE</small>{{ booking.lga.name }}, {{ booking.lga.state.name }}</span>
+                </div>
+                {% if booking.status in ["accepted", "in_progress"] and booking.washer and booking.washer.user.phone %}
+                  <p class="booking-card-contact">Your washer, {{ booking.washer.user.full_name }}:
+                    <a href="tel:{{ booking.washer.user.phone|replace(' ', '')|replace('-', '')|replace('(', '')|replace(')', '')|replace('.', '') }}">{{ booking.washer.user.phone }}</a>
+                  </p>
+                {% endif %}
+              </article>
+            {% endfor %}
+          </section>
+        {% endif %}
+
+        <footer class="customer-footer">
+          <span>Wash2Go Customer Space</span>
+          <span>Thoughtful car care, made simple.</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+{% endblock %}

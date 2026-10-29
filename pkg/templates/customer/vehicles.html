@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}My vehicles | Wash2Go{% endblock %}
+{% block description %}Manage vehicles in your Wash2Go garage.{% endblock %}
+
+{% block body %}
+  <div class="customer-shell">
+    <aside class="customer-sidebar" aria-label="Customer navigation">
+      <a class="brand customer-brand" href="{{ url_for('main.home') }}">
+        <span class="brand-mark" aria-hidden="true"><svg class="ui-icon"><use href="#icon-car"/></svg></span>
+        <span>Wash<span class="brand-accent">2</span>Go</span>
+      </a>
+      <p class="customer-sidebar-label">YOUR SPACE</p>
+      <nav class="customer-nav">
+        <a class="customer-nav-link" href="{{ url_for('customer.dashboard') }}">
+          <svg class="ui-icon" aria-hidden="true"><use href="#icon-home"/></svg> Overview
+        </a>
+        <a class="customer-nav-link" href="{{ url_for('customer.bookings') }}">
+          <svg class="ui-icon" aria-hidden="true"><use href="#icon-calendar"/></svg> My bookings
+        </a>
+        <a class="customer-nav-link customer-nav-active" href="{{ url_for('customer.vehicles') }}" aria-current="page">
+          <svg class="ui-icon" aria-hidden="true"><use href="#icon-car"/></svg> My vehicles
+          <span class="customer-nav-count">{{ vehicles|length }}</span>
+        </a>
+        <a class="customer-nav-link" href="{{ url_for('main.services') }}">
+          <svg class="ui-icon" aria-hidden="true"><use href="#icon-sparkles"/></svg> Explore washes
+        </a>
+      </nav>
+      <div class="customer-sidebar-bottom">
+        <a class="customer-nav-link" href="{{ url_for('main.home') }}">
+          <svg class="ui-icon" aria-hidden="true"><use href="#icon-external"/></svg> Public website
+        </a>
+        <div class="customer-user">
+          <span class="customer-user-avatar">{{ session.get("user_name", "C")[:1]|upper }}</span>
+          <span class="customer-user-copy">
+            <strong>{{ session.get("user_name", "Customer") }}</strong>
+            <small>Customer account</small>
+          </span>
+          <form method="post" action="{{ url_for('auth.logout') }}" data-confirm data-confirm-title="Log out of Wash2Go?" data-confirm-text="You can log in again whenever you’re ready." data-confirm-button="Log out">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="logout-button" type="submit">Log out</button>
+          </form>
+        </div>
+      </div>
+    </aside>
+
+    <main class="customer-main">
+      <header class="customer-topbar">
+        <span class="customer-breadcrumb"><a href="{{ url_for('customer.dashboard') }}">Your space</a> <span aria-hidden="true">/</span> My vehicles</span>
+        <span class="customer-account-pill"><span class="customer-online-dot"></span> Customer account</span>
+      </header>
+
+      <div class="customer-content">
+        <section class="vehicle-page-heading">
+          <div>
+            <p class="eyebrow">YOUR GARAGE</p>
+            <h1>My <span class="heading-accent">vehicles</span></h1>
+            <p>Keep your car details in one place for your next wash.</p>
+          </div>
+          <span class="vehicle-total-badge">{{ vehicles|length }} {{ "vehicle" if vehicles|length == 1 else "vehicles" }}</span>
+        </section>
+
+        <div class="vehicle-page-grid">
+          <section class="vehicle-list-panel" aria-labelledby="vehicle-list-title">
+            <div class="customer-panel-heading">
+              <div>
+                <p class="eyebrow">SAVED CARS</p>
+                <h2 id="vehicle-list-title">Your <span class="heading-accent">garage</span></h2>
+              </div>
+            </div>
+            {% if vehicles %}
+              <div class="vehicle-card-list">
+                {% for vehicle in vehicles %}
+                  <article class="vehicle-card">
+                    {% if vehicle.image_path %}
+                      <img class="vehicle-photo" src="{{ url_for('customer.vehicle_photo', vehicle_id=vehicle.id) }}" alt="{{ vehicle.make }} {{ vehicle.model }}">
+                    {% endif %}
+                    <div class="vehicle-card-info">
+                      <h3>{{ vehicle.make }} {{ vehicle.model }}</h3>
+                      <p>
+                        {% if vehicle.year %}<span>{{ vehicle.year }}</span><span class="vehicle-meta-dot">·</span>{% endif %}
+                        <span>{{ vehicle.plate_number }}</span>
+                      </p>
+                    </div>
+                  </article>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="vehicle-empty-state">
+                <span class="vehicle-empty-icon" aria-hidden="true">▱</span>
+                <h3>Your garage is <span class="heading-accent">ready</span></h3>
+                <p>Add your first vehicle using the form. It’ll be saved to your account.</p>
+              </div>
+            {% endif %}
+          </section>
+
+          <section class="vehicle-form-panel" aria-labelledby="add-vehicle-title">
+            <div class="customer-panel-heading">
+              <div>
+                <p class="eyebrow">ADD TO YOUR GARAGE</p>
+                <h2 id="add-vehicle-title">Vehicle <span class="heading-accent">details</span></h2>
+              </div>
+            </div>
+            <form method="post" action="{{ url_for('customer.vehicles') }}" class="vehicle-form" enctype="multipart/form-data">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="vehicle-form-row">
+                <div class="vehicle-field">
+                  <label for="vehicle_make">Make</label>
+                  <input id="vehicle_make" name="make" type="text" maxlength="50" autocomplete="organization" placeholder="e.g. Toyota" value="{{ form_data.make }}" required>
+                </div>
+                <div class="vehicle-field vehicle-photo-field">
+                  <label for="vehicle_photo">Vehicle photo <span>(optional)</span></label>
+                  <input id="vehicle_photo" name="photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                  <small>JPG, PNG or WebP, up to 5 MB.</small>
+                </div>
+                <div class="vehicle-field">
+                  <label for="vehicle_model">Model</label>
+                  <input id="vehicle_model" name="model" type="text" maxlength="50" placeholder="e.g. Corolla" value="{{ form_data.model }}" required>
+                </div>
+              </div>
+              <div class="vehicle-form-row">
+                <div class="vehicle-field">
+                  <label for="vehicle_year">Year <span>(optional)</span></label>
+                  <input id="vehicle_year" name="year" type="number" min="1886" max="{{ current_year + 1 }}" inputmode="numeric" placeholder="e.g. 2022" value="{{ form_data.year }}">
+                </div>
+                <div class="vehicle-field">
+                  <label for="vehicle_plate">Plate number</label>
+                  <input id="vehicle_plate" name="plate_number" type="text" maxlength="20" autocapitalize="characters" placeholder="e.g. ABC-123XY" value="{{ form_data.plate_number }}" required>
+                </div>
+              </div>
+              <p class="vehicle-form-hint"><span aria-hidden="true">ⓘ</span> These details are private to your account.</p>
+              <button class="button vehicle-submit" type="submit">Save vehicle <span aria-hidden="true">→</span></button>
+            </form>
+          </section>
+        </div>
+        <section class="customer-next-step booking-garage-cta">
+          <div class="customer-next-copy">
+            <div><h2>Ready to book a <span class="heading-accent">wash?</span></h2></div>
+          </div>
+          <a class="button customer-outline-button" href="{{ url_for('customer.new_booking') }}">Book a wash <span aria-hidden="true">→</span></a>
+        </section>
+
+        <footer class="customer-footer">
+          <a href="{{ url_for('customer.dashboard') }}">← Back to your overview</a>
+          <span>Thoughtful car care, made simple.</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+{% endblock %}

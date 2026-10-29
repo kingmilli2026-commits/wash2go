@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Create an account | Wash2Go{% endblock %}
+{% block description %}Create a Wash2Go customer or washer account.{% endblock %}
+
+{% block body %}
+  <main class="auth-page">
+    <a class="brand auth-brand" href="{{ url_for('main.home') }}">
+      <span class="brand-mark" aria-hidden="true"><svg class="ui-icon"><use href="#icon-car"/></svg></span>
+      <span>Wash<span class="brand-accent">2</span>Go</span>
+    </a>
+    <div class="auth-layout auth-split-layout">
+      <section class="auth-welcome-panel" aria-labelledby="register-welcome-title">
+        <p class="eyebrow">WELCOME TO WASH2GO</p>
+        <h1 id="register-welcome-title">Car care, made <span class="heading-accent">simple.</span></h1>
+        <p>Create an account to request a wash, keep your vehicle details together and follow your bookings. We’re glad you’re here.</p>
+      </section>
+      <section class="auth-card" aria-labelledby="register-title">
+        <div class="auth-card-heading">
+          <p class="eyebrow">CREATE YOUR ACCOUNT</p>
+          <h2 id="register-title">Join <span class="heading-accent">Wash2Go</span></h2>
+          <p>Create a customer or washer account.</p>
+        </div>
+        <form method="post" action="{{ url_for('auth.register') }}" class="auth-form auth-form-register">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="auth-field">
+            <label class="form-label" for="full_name">Full name</label>
+            <input class="form-input" id="full_name" name="full_name" type="text" autocomplete="name" maxlength="100" value="{{ form_data.full_name }}" required>
+          </div>
+          <div class="auth-field">
+            <label class="form-label" for="register_email">Email address</label>
+            <input class="form-input" id="register_email" name="email" type="email" autocomplete="email" maxlength="150" value="{{ form_data.email }}" required>
+          </div>
+
+          <fieldset class="role-picker">
+            <legend class="form-label">I want to join as</legend>
+            <div class="role-options">
+              <label class="role-option">
+                <input type="radio" name="role" value="customer" {% if form_data.role == "customer" %}checked{% endif %}>
+                <span class="role-option-content"><strong>Customer</strong><small>Book a car wash</small></span>
+              </label>
+              <label class="role-option">
+                <input type="radio" name="role" value="washer" {% if form_data.role == "washer" %}checked{% endif %}>
+                <span class="role-option-content"><strong>Washer</strong><small>Provide car care</small></span>
+              </label>
+            </div>
+            <p class="field-hint">Washer accounts need admin approval before sign-in.</p>
+          </fieldset>
+
+          <div class="auth-field">
+            <label class="form-label" for="register_password">Password</label>
+            <input class="form-input" id="register_password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="password-hint" required>
+            <p class="field-hint" id="password-hint">Use at least 8 characters.</p>
+          </div>
+          <div class="auth-field">
+            <label class="form-label" for="confirm_password">Confirm password</label>
+            <input class="form-input" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+          </div>
+
+          <button class="button auth-submit" type="submit">Create account <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="auth-switch">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+      </section>
+    </div>
+    <p class="auth-back"><a href="{{ url_for('main.home') }}">← Back to Wash2Go</a></p>
+  </main>
+{% endblock %}

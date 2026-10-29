@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}My bookings | Wash2Go{% endblock %}
+{% block description %}Track your Wash2Go wash requests and confirmed bookings.{% endblock %}
+
+{% block body %}
+  <div class="customer-shell">
+    <aside class="customer-sidebar" aria-label="Customer navigation">
+      <a class="brand customer-brand" href="{{ url_for('main.home') }}">
+        <span class="brand-mark" aria-hidden="true"><svg class="ui-icon"><use href="#icon-car"/></svg></span>
+        <span>Wash<span class="brand-accent">2</span>Go</span>
+      </a>
+      <p class="customer-sidebar-label">YOUR SPACE</p>
+      <nav class="customer-nav">
+        <a class="customer-nav-link" href="{{ url_for('customer.dashboard') }}"><svg class="ui-icon" aria-hidden="true"><use href="#icon-home"/></svg> Overview</a>
+        <a class="customer-nav-link customer-nav-active" href="{{ url_for('customer.bookings') }}" aria-current="page"><svg class="ui-icon" aria-hidden="true"><use href="#icon-calendar"/></svg> My bookings</a>
+        <a class="customer-nav-link" href="{{ url_for('customer.vehicles') }}"><svg class="ui-icon" aria-hidden="true"><use href="#icon-car"/></svg> My vehicles</a>
+      </nav>
+      <div class="customer-sidebar-bottom">
+        <a class="customer-nav-link" href="{{ url_for('main.home') }}"><svg class="ui-icon" aria-hidden="true"><use href="#icon-external"/></svg> Public website</a>
+        <div class="customer-user">
+          <span class="customer-user-avatar">{{ session.get("user_name", "C")[:1]|upper }}</span>
+          <span class="customer-user-copy"><strong>{{ session.get("user_name", "Customer") }}</strong><small>Customer account</small></span>
+          <form method="post" action="{{ url_for('auth.logout') }}" data-confirm data-confirm-title="Log out of Wash2Go?" data-confirm-text="You can log in again whenever you’re ready." data-confirm-button="Log out">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="logout-button" type="submit">Log out</button>
+          </form>
+        </div>
+      </div>
+    </aside>
+
+    <main class="customer-main">
+      <header class="customer-topbar">
+        <span class="customer-breadcrumb"><a href="{{ url_for('customer.dashboard') }}">Your space</a><span aria-hidden="true">/</span> My bookings</span>
+        <span class="customer-account-pill"><span class="customer-online-dot"></span> Customer account</span>
+      </header>
+      <div class="customer-content">
+        <section class="vehicle-page-heading">
+          <div><p class="eyebrow">YOUR WASH HISTORY</p><h1>My <span class="heading-accent">bookings</span></h1><p>Follow each request from matching to a finished wash.</p></div>
+          <a class="button button-small" href="{{ url_for('customer.new_booking') }}">Request a wash <span aria-hidden="true">→</span></a>
+        </section>
+
+        {% if bookings %}
+          <div class="booking-list">
+            {% for booking in bookings %}
+              <article class="booking-card">
+                <div class="booking-card-top">
+                  <span class="booking-service-icon" aria-hidden="true"><svg class="ui-icon"><use href="#icon-car"/></svg></span>
+                  <div class="booking-card-title">
+                    <h2>{{ booking.service.name }}</h2>
+                    <p>{{ booking.vehicle.make }} {{ booking.vehicle.model }} · {{ booking.vehicle.plate_number }}</p>
+                  </div>
+                  <span class="booking-status booking-status-{{ booking.status }}">{{ booking.status|replace("_", " ")|title }}</span>
+                </div>
+                <div class="booking-card-details">
+                  <span><small>WHEN</small>{{ booking.scheduled_at.strftime("%a, %b %d at %I:%M %p") }}</span>
+                  <span><small>WHERE</small>{{ booking.lga.name }}, {{ booking.lga.state.name }}</span>
+                  <span><small>ADDRESS</small>{{ booking.address }}</span>
+                  <span><small>PACKAGE</small>₦{{ "{:,.0f}".format(booking.price) }}</span>
+                  {% if booking.washer %}
+                    <span><small>WASHER</small>{{ booking.washer.user.full_name }}</span>
+                  {% endif %}
+                </div>
+                <p class="booking-card-contact">
+                  Payment:
+                  {% if booking.id in paid_booking_ids %}Paid
+                  {% elif booking.id in payment_status_by_booking %}{{ payment_status_by_booking[booking.id]|title }}
+                  {% else %}Not paid{% endif %}
+                </p>
+                {% if booking.id in refund_status_by_booking %}
+                  <p class="booking-card-contact">
+                    Refund: {{ refund_status_by_booking[booking.id][0]|title }} ·
+                    ₦{{ "{:,.2f}".format(refund_status_by_booking[booking.id][1]) }}
+                  </p>
+                {% endif %}
+                {% if booking.status == "pending" and booking.id not in paid_booking_ids %}
+                  <form method="post" action="{{ url_for('customer.pay_for_booking', booking_id=booking.id) }}" class="booking-card-action">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="button button-small" type="submit">Pay now · ₦{{ "{:,.0f}".format(booking.price) }}</button>
+                  </form>
+                {% endif %}
+                {% if booking.status == "arrived" %}
+                  <p class="booking-card-contact">A cancellation after the washer records arrival may include a call-out fee.</p>
+                {% endif %}
+                {% if booking.status in ["accepted", "in_progress"] and booking.washer %}
+                  {% if booking.washer.user.phone %}
+                    <p class="booking-card-contact">
+                      Call your washer:
+                      <a href="tel:{{ booking.washer.user.phone|replace(' ', '')|replace('-', '')|replace('(', '')|replace(')', '')|replace('.', '') }}">{{ booking.washer.user.phone }}</a>
+                    </p>
+                  {% else %}
+                    <p class="booking-card-contact">Your washer has not added a phone number yet.</p>
+                  {% endif %}
+                {% endif %}
+                {% if booking.notes %}<p class="booking-card-notes">{{ booking.notes }}</p>{% endif %}
+                {% if booking.status in ["pending", "accepted", "arrived"] %}
+                  <form method="post" action="{{ url_for('customer.cancel_booking', booking_id=booking.id) }}" class="booking-card-action" data-confirm data-confirm-title="Cancel this booking?" data-confirm-text="You can’t undo this action." data-confirm-button="Cancel booking">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="button button-danger-outline button-small" type="submit">Cancel booking</button>
+                  </form>
+                {% endif %}
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <section class="booking-empty-state">
+            <span class="booking-empty-art" aria-hidden="true">✧</span>
+            <h2>Your next <span class="heading-accent">wash starts here</span></h2>
+            <p>Choose a package and preferred time, and we’ll send your request to matching washers.</p>
+            <a class="button" href="{{ url_for('customer.new_booking') }}">Request your first wash <span aria-hidden="true">→</span></a>
+          </section>
+        {% endif %}
+        <footer class="customer-footer"><a href="{{ url_for('customer.dashboard') }}">← Back to your overview</a><span>Thoughtful car care, made simple.</span></footer>
+      </div>
+    </main>
+  </div>
+{% endblock %}

@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}Washer dashboard | Wash2Go{% endblock %}
+{% block description %}Manage your Wash2Go service area, requests and bookings.{% endblock %}
+
+{% block body %}
+  <div class="customer-shell">
+    <aside class="customer-sidebar" aria-label="Washer navigation">
+      <a class="brand customer-brand" href="{{ url_for('main.home') }}">
+        <span class="brand-mark" aria-hidden="true"><svg class="ui-icon"><use href="#icon-car"/></svg></span>
+        <span>Wash<span class="brand-accent">2</span>Go</span>
+      </a>
+      <p class="customer-sidebar-label">WASHER SPACE</p>
+      <nav class="customer-nav">
+        <a class="customer-nav-link customer-nav-active" href="{{ url_for('washer.dashboard') }}" aria-current="page"><svg class="ui-icon" aria-hidden="true"><use href="#icon-home"/></svg> Overview</a>
+        <a class="customer-nav-link" href="{{ url_for('washer.payout_account') }}">Payout account</a>
+      </nav>
+      <div class="customer-sidebar-bottom">
+        <a class="customer-nav-link" href="{{ url_for('main.home') }}"><svg class="ui-icon" aria-hidden="true"><use href="#icon-external"/></svg> Public website</a>
+        <div class="customer-user">
+          <span class="customer-user-avatar">{{ session.get("user_name", "W")[:1]|upper }}</span>
+          <span class="customer-user-copy"><strong>{{ session.get("user_name", "Washer") }}</strong><small>Washer account</small></span>
+          <form method="post" action="{{ url_for('auth.logout') }}" data-confirm data-confirm-title="Log out of Wash2Go?" data-confirm-text="You can log in again whenever you’re ready." data-confirm-button="Log out">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="logout-button" type="submit">Log out</button>
+          </form>
+        </div>
+      </div>
+    </aside>
+
+    <main class="customer-main">
+      <header class="customer-topbar">
+        <span class="customer-breadcrumb">Washer space <span aria-hidden="true">/</span> Overview</span>
+        <span class="customer-account-pill"><span class="customer-online-dot"></span> Washer account</span>
+      </header>
+      <div class="customer-content">
+        <section class="customer-welcome washer-welcome">
+          <div class="customer-welcome-copy">
+            <p class="eyebrow">OVERVIEW</p>
+            <h1>Welcome, <span class="heading-accent dashboard-name">{{ washer_name }}</span></h1>
+            <p>Set your service area and availability to see nearby wash requests.</p>
+          </div>
+        </section>
+
+        <section class="booking-form-panel washer-profile-panel">
+          <div class="customer-panel-heading">
+            <div><p class="eyebrow">SERVICE AREA</p><h2>Where do you <span class="heading-accent">work?</span></h2></div>
+          </div>
+          <form class="washer-profile-form" method="post" action="{{ url_for('washer.update_profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="vehicle-field">
+              <label for="washer_phone">Phone number for customers</label>
+              <input class="booking-control" id="washer_phone" name="phone" type="tel" autocomplete="tel" maxlength="20" pattern="\+?[0-9().\-\s]+" value="{{ profile.user.phone or '' }}" placeholder="+234 800 000 0000" required>
+              <small class="field-hint">Customers can see this number after you accept their booking.</small>
+            </div>
+            <div class="vehicle-field">
+              <label for="washer_lga">Registered LGA</label>
+              <select class="booking-control" id="washer_lga" name="lga_id" required>
+                <option value="">Choose your service LGA</option>
+                {% for lga, state in locations %}
+                  <option value="{{ lga.id }}" {% if profile.lga_id == lga.id %}selected{% endif %}>{{ lga.name }}, {{ state.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <label class="washer-availability-toggle">
+              <input type="checkbox" name="is_available" value="1" {% if profile.is_available %}checked{% endif %}>
+              <span><strong>Available for new requests</strong><small>Turn this off whenever you need a break.</small></span>
+            </label>
+            <button class="button button-small" type="submit">Save profile</button>
+          </form>
+          {% if profile.lga_id is none %}
+            <p class="vehicle-form-hint washer-setup-hint"><span aria-hidden="true">ⓘ</span> Choose your LGA to start receiving matching requests. Your account remains subject to admin approval.</p>
+          {% endif %}
+        </section>
+
+        <section class="booking-form-panel washer-profile-panel">
+          <div class="customer-panel-heading">
+            <div><p class="eyebrow">WASHER PAYOUTS</p><h2>Bank <span class="heading-accent">account</span></h2></div>
+          </div>
+          {% if profile.paystack_recipient_code %}
+            <p class="vehicle-form-hint">
+              Verified payout account: {{ profile.payout_account_name }} ·
+              {{ profile.payout_bank_name }} ·•••• {{ profile.payout_account_last4 }}.
+              Payouts are sent after eligible completed washes.
+            </p>
+          {% else %}
+            <p class="vehicle-form-hint">Add a verified Nigerian bank account to receive payouts after completed washes.</p>
+          {% endif %}
+          {% if profile.payout_recovery_balance > 0 %}
+            <p class="vehicle-form-hint">
+              Outstanding refund recovery: ₦{{ "{:,.2f}".format(profile.payout_recovery_balance) }}.
+              This will be deducted from future washer earnings before transfer.
+            </p>
+          {% endif %}
+          <a class="button button-small" href="{{ url_for('washer.payout_account') }}">Manage payout account</a>
+        </section>
+
+        <section class="washer-section">
+          <div class="washer-section-heading">
+            <div><p class="eyebrow">MATCHED TO YOUR AREA</p><h2>Open <span class="heading-accent">wash requests</span></h2></div>
+            <span class="vehicle-total-badge">{{ claim_options|length }} {{ "request" if claim_options|length == 1 else "requests" }}</span>
+          </div>
+          {% if claim_options %}
+            <div class="booking-list">
+              {% for booking, can_claim in claim_options %}
+                <article class="booking-card">
+                  <div class="booking-card-top">
+                    <div class="booking-card-title"><h2>{{ booking.service.name }}</h2><p>{{ booking.vehicle.make }} {{ booking.vehicle.model }} · {{ booking.vehicle.plate_number }}</p></div>
+                    <span class="booking-status booking-status-pending">Pending</span>
+                  </div>
+                  <div class="booking-card-details">
+                    <span><small>WHEN</small>{{ booking.scheduled_at.strftime("%a, %b %d at %I:%M %p") }}</span>
+                    <span><small>ADDRESS</small>{{ booking.address }}</span>
+                    <span><small>PACKAGE</small>₦{{ "{:,.0f}".format(booking.price) }}</span>
+                  </div>
+                  <form method="post" action="{{ url_for('washer.claim_booking', booking_id=booking.id) }}" class="booking-card-action">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% if can_claim %}
+                      <button class="button button-small" type="submit">Claim this wash <span aria-hidden="true">→</span></button>
+                    {% else %}
+                      <button class="button button-small" type="button" disabled>Conflicts with your schedule</button>
+                    {% endif %}
+                  </form>
+                </article>
+              {% endfor %}
+            </div>
+          {% else %}
+            <section class="booking-empty-state washer-empty-state">
+              <h2>{% if profile.lga_id is none %}Set your service area <span class="heading-accent">to get started</span>{% elif not profile.is_available %}You’re not accepting <span class="heading-accent">requests</span>{% else %}No matching requests <span class="heading-accent">just yet</span>{% endif %}</h2>
+              <p>{% if profile.lga_id is none %}Choose your registered LGA above so we can find requests near you.{% elif not profile.is_available %}Switch on availability when you’re ready to see new wash requests.{% else %}New pending requests in your registered LGA will appear here.{% endif %}</p>
+            </section>
+          {% endif %}
+        </section>
+
+        <section class="washer-section">
+          <div class="washer-section-heading"><div><p class="eyebrow">YOUR SCHEDULE</p><h2>Confirmed <span class="heading-accent">washes</span></h2></div></div>
+          {% if bookings %}
+            <div class="booking-list">
+              {% for booking in bookings %}
+                <article class="booking-card booking-card-compact">
+                  <div class="booking-card-top">
+                    <div class="booking-card-title"><h2>{{ booking.service.name }}</h2><p>{{ booking.vehicle.make }} {{ booking.vehicle.model }} · {{ booking.vehicle.plate_number }}</p></div>
+                    <span class="booking-status booking-status-{{ booking.status }}">{{ booking.status|replace("_", " ")|title }}</span>
+                  </div>
+                  <div class="booking-card-details">
+                    <span><small>WHEN</small>{{ booking.scheduled_at.strftime("%a, %b %d at %I:%M %p") }}</span>
+                    <span><small>ADDRESS</small>{{ booking.address }}</span>
+                  </div>
+                  <div class="booking-card-actions">
+                    {% if booking.status == "accepted" and booking.settlement %}
+                      <form method="post" action="{{ url_for('washer.arrive_booking', booking_id=booking.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="button button-small" type="submit">Mark arrived</button>
+                      </form>
+                      <form method="post" action="{{ url_for('washer.cancel_booking', booking_id=booking.id) }}" data-confirm data-confirm-title="Cancel this wash?" data-confirm-text="The customer will receive a full refund." data-confirm-button="Cancel wash">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="button button-small button-danger-outline" type="submit">Cancel wash</button>
+                      </form>
+                    {% elif booking.status in ["assigned", "accepted"] %}
+                      <form method="post" action="{{ url_for('washer.start_booking', booking_id=booking.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="button button-small" type="submit">Start wash</button>
+                      </form>
+                      <form method="post" action="{{ url_for('washer.cancel_booking', booking_id=booking.id) }}" data-confirm data-confirm-title="Cancel this wash?" data-confirm-text="The booking will be returned to the request pool." data-confirm-button="Cancel wash">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="button button-small button-danger-outline" type="submit">Cancel and reopen</button>
+                      </form>
+                    {% elif booking.status == "arrived" %}
+                      <form method="post" action="{{ url_for('washer.start_booking', booking_id=booking.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="button button-small" type="submit">Start wash</button>
+                      </form>
+                      <form method="post" action="{{ url_for('washer.cancel_booking', booking_id=booking.id) }}" data-confirm data-confirm-title="Cancel this wash?" data-confirm-text="The customer will receive a full refund." data-confirm-button="Cancel wash">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="button button-small button-danger-outline" type="submit">Cancel wash</button>
+                      </form>
+                    {% elif booking.status == "in_progress" %}
+                      <form method="post" action="{{ url_for('washer.complete_booking', booking_id=booking.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="button button-small" type="submit">Mark complete</button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </article>
+              {% endfor %}
+            </div>
+          {% else %}
+            <section class="booking-empty-state washer-empty-state"><h2>Your schedule is <span class="heading-accent">clear</span></h2><p>Claim a matching request when you’re ready to book a wash.</p></section>
+          {% endif %}
+        </section>
+
+        <footer class="customer-footer"><span>Wash2Go Washer Space</span><span>Thoughtful car care, made simple.</span></footer>
+      </div>
+    </main>
+  </div>
+{% endblock %}

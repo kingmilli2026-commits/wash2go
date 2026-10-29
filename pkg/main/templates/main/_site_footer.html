@@ -1,0 +1,24 @@
+<footer class="site-footer">
+  <div class="footer-inner page-shell">
+    <div class="footer-brand-group">
+      <a class="brand footer-brand" href="{{ url_for('main.home') }}">
+        <span class="brand-mark" aria-hidden="true"><svg class="ui-icon"><use href="#icon-car"/></svg></span>
+        <span>Wash<span class="brand-accent">2</span>Go</span>
+      </a>
+      <p>Thoughtful car care, made simple.</p>
+    </div>
+    <nav class="footer-social" aria-label="Share Wash2Go">
+      <span class="footer-social-label">Share Wash2Go</span>
+      <a href="https://www.facebook.com/sharer/sharer.php?u={{ request.url_root|urlencode }}" target="_blank" rel="noopener noreferrer" aria-label="Share Wash2Go on Facebook">
+        <svg class="ui-icon" aria-hidden="true"><use href="#icon-facebook"/></svg>
+      </a>
+      <a href="https://wa.me/?text={{ ('Wash2Go: ' ~ request.url_root)|urlencode }}" target="_blank" rel="noopener noreferrer" aria-label="Share Wash2Go on WhatsApp">
+        <svg class="ui-icon" aria-hidden="true"><use href="#icon-whatsapp"/></svg>
+      </a>
+      <a href="https://twitter.com/intent/tweet?text={{ 'Discover Wash2Go car care'|urlencode }}&url={{ request.url_root|urlencode }}" target="_blank" rel="noopener noreferrer" aria-label="Share Wash2Go on X">
+        <svg class="ui-icon" aria-hidden="true"><use href="#icon-x"/></svg>
+      </a>
+    </nav>
+    <span class="footer-copyright">© Wash2Go</span>
+  </div>
+</footer>
