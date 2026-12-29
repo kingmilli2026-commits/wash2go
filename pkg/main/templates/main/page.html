@@ -4,6 +4,7 @@
 {% block description %}{{ page_description }}{% endblock %}
 
 {% block body %}
+  {% set dashboard_endpoint = {"customer": "customer.dashboard", "washer": "washer.dashboard", "admin": "admin.dashboard"}.get(session.get("role")) %}
   {% include "main/_site_header.html" %}
   <main>
     {% if page == "services" %}
@@ -26,7 +27,11 @@
                   <span class="meta-divider" aria-hidden="true"></span>
                   <strong>₦{{ "{:,.2f}".format(service.price) }}</strong>
                 </div>
-                <a class="button button-small standalone-service-cta" href="{{ url_for('auth.register') }}">Book this wash <span aria-hidden="true">→</span></a>
+                {% if session.get("user_id") and dashboard_endpoint %}
+                  <a class="button button-small standalone-service-cta" href="{{ url_for(dashboard_endpoint) }}">Book this wash <span aria-hidden="true">→</span></a>
+                {% else %}
+                  <a class="button button-small standalone-service-cta" href="{{ url_for('auth.register') }}">Book this wash <span aria-hidden="true">→</span></a>
+                {% endif %}
               </article>
             {% endfor %}
           </div>
@@ -43,7 +48,11 @@
             <p>Choose a wash package, set a time and location, then follow your booking from your account. Wash2Go makes it easier to arrange professional car care around your day.</p>
             <p>We built Wash2Go to make booking a wash feel simple from the first step. Keep your vehicle details and bookings together in one place, and check your dashboard for updates as your request progresses.</p>
             <p>Whether you are planning ahead or fitting car care into a busy day, Wash2Go gives you a clear way to request the service that suits you.</p>
-            <a class="button" href="{{ url_for('auth.register') }}">Get started <span aria-hidden="true">→</span></a>
+            {% if session.get("user_id") and dashboard_endpoint %}
+              <a class="button" href="{{ url_for(dashboard_endpoint) }}">Go to dashboard <span aria-hidden="true">→</span></a>
+            {% else %}
+              <a class="button" href="{{ url_for('auth.register') }}">Get started <span aria-hidden="true">→</span></a>
+            {% endif %}
           </div>
         </div>
       </section>
@@ -78,7 +87,11 @@
             </article>
           </div>
           <p>Choose your wash, book a time, pay securely, and let us make your car shine! </p>
-          <a class="button standalone-page-cta" href="{{ url_for('auth.register') }}">Create your account <span aria-hidden="true">→</span></a>
+          {% if session.get("user_id") and dashboard_endpoint %}
+            <a class="button standalone-page-cta" href="{{ url_for(dashboard_endpoint) }}">Go to dashboard <span aria-hidden="true">→</span></a>
+          {% else %}
+            <a class="button standalone-page-cta" href="{{ url_for('auth.register') }}">Create your account <span aria-hidden="true">→</span></a>
+          {% endif %}
         </div>
       </section>
     {% else %}
@@ -93,7 +106,11 @@
           </div>
           <div class="contact-action">
             <p>For booking enquiries, account assistance or general questions, contact the Wash2Go team by email or phone. We’ll be glad to help.</p>
-            <a class="button" href="{{ url_for('auth.register') }}">Create your account <span aria-hidden="true">→</span></a>
+            {% if session.get("user_id") and dashboard_endpoint %}
+              <a class="button" href="{{ url_for(dashboard_endpoint) }}">Go to dashboard <span aria-hidden="true">→</span></a>
+            {% else %}
+              <a class="button" href="{{ url_for('auth.register') }}">Create your account <span aria-hidden="true">→</span></a>
+            {% endif %}
           </div>
         </div>
       </section>

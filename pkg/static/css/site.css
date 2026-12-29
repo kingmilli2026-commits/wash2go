@@ -105,6 +105,15 @@ a {
   color: var(--blue);
 }
 
+.nav-signup {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+
 .nav-links a:not(.button):hover,
 .text-link:hover,
 .service-link:hover {

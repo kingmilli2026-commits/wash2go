@@ -32,6 +32,17 @@ PASSWORD_RESET_MAX_AGE = 30 * 60
 logger = logging.getLogger(__name__)
 
 
+def _logged_in_dashboard():
+    if "user_id" not in session:
+        return None
+
+    return {
+        "customer": "customer.dashboard",
+        "washer": "washer.dashboard",
+        "admin": "admin.dashboard",
+    }.get(session.get("role"))
+
+
 def valid_email(email):
     return len(email) <= 150 and EMAIL_PATTERN.fullmatch(email) is not None
 
@@ -109,6 +120,10 @@ def _send_password_reset_email(user, reset_url):
 
 @bp.route("/register", methods=["GET", "POST"])
 def register():
+    dashboard = _logged_in_dashboard()
+    if dashboard is not None:
+        return redirect(url_for(dashboard))
+
     form_data = {"full_name": "", "email": "", "role": "customer"}
 
     if request.method == "POST":
@@ -285,6 +300,10 @@ def reset_password(token):
 
 @bp.route("/login", methods=["GET", "POST"])
 def login():
+    dashboard = _logged_in_dashboard()
+    if dashboard is not None:
+        return redirect(url_for(dashboard))
+
     email = ""
 
     if request.method == "POST":
